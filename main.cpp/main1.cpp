@@ -110,6 +110,28 @@ using namespace std;
         }
 
     };
+    class installment{
+        int number;
+        double opening,principal,intreast,due,closing;
+
+        installment(){
+            number = 0;
+            opening = 0;
+            principal = 0;
+            intreast = 0;
+            due = 0;
+            closing = 0;
+        }
+
+        void calculateInstallment(double balance,double principalAmount,double rate){
+            opening = balance;
+            principal = principalAmount;
+            intreast = opening * rate/1200;
+            due = principal + intreast;
+            closing = principal-intreast;
+        }
+
+    };
 
 
     int main(){
