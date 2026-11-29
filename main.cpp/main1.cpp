@@ -1,6 +1,8 @@
 #include <iostream>
 #include <string>
+#include <iomanip>
 using namespace std;
+
     class borrower{
         public:
         int id;
@@ -110,6 +112,7 @@ using namespace std;
         }
 
     };
+
     class installment{
         int number;
         double opening,principal,intreast,due,closing;
@@ -129,6 +132,10 @@ using namespace std;
             intreast = opening * rate/1200;
             due = principal + intreast;
             closing = principal-intreast;
+        }
+
+        void displayInstallment(){
+            cout<<left << setw(10)<<number << setw(15)<<opening << setw(15)<<principal << setw(15)<<intreast << setw(15)<<due << setw(15)<<closing;
         }
 
     };
