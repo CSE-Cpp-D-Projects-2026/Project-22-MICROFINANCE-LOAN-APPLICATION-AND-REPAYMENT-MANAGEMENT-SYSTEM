@@ -1,6 +1,7 @@
 #include <iostream>
 #include <string>
 #include <iomanip>
+#include <vector>
 using namespace std;
 
     class borrower{
@@ -8,9 +9,8 @@ using namespace std;
         int id;
         string name,phone,address,occupation,group;
         bool active;
-        int choice;
 
-        borrower(){
+            borrower(){
             id = 0;
             active = true;
         }
@@ -20,33 +20,35 @@ using namespace std;
             cin>>id;
             cin.ignore();
 
-            cout<<"\nEnter the Name : ";
+            cout<<"Enter the Name : ";
             getline(cin,name);
 
             cout<<"Enter phone number : ";
             getline(cin,phone);
 
-            cout<<"\nEnter the Address : ";
+            cout<<"Enter the Address : ";
             getline(cin,address);
 
-            cout<<"\nEnter the occupation : ";
+            cout<<"Enter the occupation : ";
             getline(cin,occupation);
 
-            cout<<"\nEnter the group : ";
-            cin>>group;
+            cout<<"Enter the group : ";
+            getline(cin,group);
 
             active = true;
         }
 
         void displayborrower(){
-            cout<<"Borrower ID : "<<id;
-            cout<<"Name : "<<name;
-            cout<<"Phone : "<<phone;
-            cout<<"Address : "<<address;
-            cout<<"Occupation : "<<occupation;
-            cout<<"Group : "<<group;
-            cout<<"\nStatus : "<<(active?"Active":"Inactive");
-            cout<<"\n";
+            cout<<"\nBorrower ID : "<<id;
+            cout<<"\nName : "<<name;
+            cout<<"\nPhone : "<<phone;
+            cout<<"\nAddress : "<<address;
+            cout<<"\nOccupation : "<<occupation;
+            cout<<"\nGroup : "<<group;
+            if(active)
+            cout<<"\nStatus : Active";
+            else 
+            cout<<"\nStatus : Inactive ";
         
         }
 
@@ -70,6 +72,8 @@ using namespace std;
         }
 
         void changeborrowerstatus(){
+            int choice;
+
             cout<<"\n1.Active \n2.Inactive";
             cout<<"\nEnter choice : ";
             cin>>choice;
@@ -84,58 +88,167 @@ using namespace std;
         }
     };
 
-    class payment{
-    public:
-        string receipt,date;
-        double amount;
+            class loan{
+            public:
+            int loanid;
+            int borrowerid;
+            double amount;
+            string purpose;
+            int tenure;
+            double interest;
+            string status;
 
-        payment(){
-            amount=0;
+            loan(){
+                loanid=0;
+                borrowerid=0;
+                amount=0;
+                tenure=0;
+                interest=0;
+                status="Submitted";
+            }
+
+            void displayloan(){
+                cout<<"Loan ID : "<<loanid;
+                cout<<"Borrower ID : "<<borrowerid;
+                cout<<"Loan Amount : "<<amount;
+                cout<<"\nPurpose : "<<purpose;
+                cout<<"\nTenure : "<<tenure<<" months";
+                cout<<"\nInterest : "<<interest<<"%";
+                cout<<"\nStatus : "<<status;
+            }
+
+
+
+
+        };
+
+    class loanmamager{
+        private:
+        vector<borrower>borrowers;
+        vector<loan>loans;
+
+        public:
+        void applyloan(){
+            loan l;
+
+            cout<<"Enter Loan ID : ";
+            cin>>l.loanid;
+
+            for(int i =0;i<loans.size();i++){
+                if(loans[i].loanid==l.loanid){
+                    cout<<"Loan ID already exists!";
+                    return;
+
+                }
+            }
+            cout<<"Enter borrower ID : ";
+            cin>>l.borrowerid;
+
+            bool found = false;
+
+            for(int i=0;i<borrowers.size();i++){
+                if(borrowers[i].id==l.borrowerid && borrowers[i].active){
+                    found = true;
+                    break;
+                }
+            }
+
+            if(!found){
+                cout<<"Active Borrower Not Found!";
+                return;
+            }
+
+            if(found){
+                cout<<"Enter Loan Amount : ";
+                cin>>l.amount;
+
+                cout<<"Enter Loan Purpose : ";
+                cin.ignore();
+                getline(cin,l.purpose);
+
+                cout<<"Enter Tenure in Months : ";
+                cin>>l.tenure;
+
+                cout<<"Enter Interest rate : ";
+                cin>>l.interest;
+
+                l.status = "Submitted";
+
+                loans.push_back(l);
+
+                cout<<"Loan Application Submitted Successfully";
+
+            }
+
+        }
+        void addborrower(){
+            borrower b;
+            b.getborrowerdetails();
+
+            for(int i=0;i<borrowers.size();i++){
+                if(borrowers[i].id==b.id){
+                    cout<<"\nBorrower ID already exists!";
+                    return;
+                }
+            }
+            
+            borrowers.push_back(b);
+            cout<<"\nBorrower Registered Successfully";
         }
 
-        void getPaymenyDetails(){
-            cout<<"\nEnter recirpt number : ";
-            cin.ignore();
-            getline(cin,receipt);
+        void searchborrower(){
+            int search_id;
 
-            cout<<"\nEnter date : ";
-            getline(cin,date);
+            cout<<"\nEnter Borrower ID to search : ";
+            cin>>search_id;
 
-            cout<<"\nEnter amount : ";
-            cin>>amount;
+            for(int i=0;i<borrowers.size();i++){
+                if(borrowers[i].id==search_id){
+                    cout<<"\nBorrower Found!";
+                    borrowers[i].displayborrower();
+                    return;
+                
+                }
+            }
+
+            cout<<"\nBorrower not found!";
         }
 
-        void displayDetails(){
-            cout<<"\nReciept Number : "<<receipt;
-            cout<<"\nDate : "<<date;
-            cout<<"\nAmount : "<<amount;
+        void updateborrowerdetails(){
+            int update_id;
+            
+            cout<<"enter Borrower ID to update : ";
+            cin>>update_id;
+
+            for(int i=0;i<borrowers.size();i++){
+                if(borrowers[i].id==update_id){
+                    cout<<"\nBorrower Found";
+                    borrowers[i].updateborrower();
+                    cout<<"\nBorrower updated Successfully";
+                    return;
+
+                }
+            }
+
+            cout<<"\nBorrower Not Found";
         }
 
-    };
+        void changeborrowerstatus(){
+            int status_id;
 
-    class installment{
-        int number;
-        double opening,principal,intreast,due,closing;
+            cout<<"\nEnter Borrower ID : ";
+            cin>>status_id;
 
-        installment(){
-            number = 0;
-            opening = 0;
-            principal = 0;
-            intreast = 0;
-            due = 0;
-            closing = 0;
-        }
+            for(int i = 0;i<borrowers.size();i++){
+                if(borrowers[i].id==status_id){
+                    borrowers[i].changeborrowerstatus();
+                    cout<<"\nStatus Updated!";
+                    return;
+                }
+            }
+        
+            cout<<"\nBorrower Not Found";
 
-        void calculateInstallment(double balance,double principalAmount,double rate){
-            opening = balance;
-            principal = principalAmount;
-            intreast = opening * rate/1200;
-            due = principal + intreast;
-            closing = principal-intreast;
-        }
-
-        void displayInstallment(){
-            cout<<left << setw(10)<<number << setw(15)<<opening << setw(15)<<principal << setw(15)<<intreast << setw(15)<<due << setw(15)<<closing;
         }
 
     };
@@ -143,6 +256,7 @@ using namespace std;
 
     int main(){
     int choice;
+    loanmamager manager;
 
     do{
         cout<<"\n---------Microfinance Loan Managemeny---------\n";
@@ -152,9 +266,45 @@ using namespace std;
         cout<<"4.Change Borrower status\n";
         cout<<"5.Apply Loan\n";
         cout<<"6.Review Loan\n";
+        cout<<"0.Exist\n";
+
+        cout<<"\nEnter your choice : ";
+        cin >> choice;
+
+        switch(choice)
+        {
+        case 1:
+        manager.addborrower();
+        break;
+
+        case 0:
+        cout << "\nExiting...";
+        break;
+
+        case 2:
+        manager.searchborrower();
+        break;
+
+        case 3:
+        manager.updateborrowerdetails();
+        break;
+
+        case 4:
+        manager.changeborrowerstatus();
+        break;
+
+        case 5:
+        manager.applyloan();
+        break;
+
+
+
+        default:
+        cout << "\nInvalid Choice!";
+        }
 
     
         }while(choice!=0);
     
-
+        return 0;
 }
