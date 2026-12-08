@@ -97,6 +97,11 @@ using namespace std;
             int tenure;
             double interest;
             string status;
+            string application;
+            string interestmethod;
+            string reviewremarks;
+            double approval_limit;
+
 
             loan(){
                 loanid=0;
@@ -105,27 +110,161 @@ using namespace std;
                 tenure=0;
                 interest=0;
                 status="Submitted";
+                applicationdate="";
+                interestmethod="";
+                reviewremarks="";
+                approval_limit=0; 
             }
-
-            void displayloan(){
+                void displayloan(){
                 cout<<"Loan ID : "<<loanid;
-                cout<<"Borrower ID : "<<borrowerid;
-                cout<<"Loan Amount : "<<amount;
+                cout<<"\nBorrower ID : "<<borrowerid;
+                cout<<"\nLoan Amount : "<<amount;
                 cout<<"\nPurpose : "<<purpose;
                 cout<<"\nTenure : "<<tenure<<" months";
                 cout<<"\nInterest : "<<interest<<"%";
                 cout<<"\nStatus : "<<status;
+                cout<<"\nApplication Date : "<<applicationdate;
+                cout<<"\nInterest Method : "<<interestmethod;
+                cout<<"\nReview Remarks : "<<reviewremarks;
+                cout<<"\nApproval Limit : "<<approval_limit;
+                }
+         };
+    class instalement{
+        public:
+            int loanid;
+            int instalmentno;
+
+            string duedate;
+            double principal;
+            string dueamount;
+            double openingbalance;
+            double closingbalance;
+            double paid;
+            instalment(){
+                loanid=0;
+                instalment=0;
+                principal=0;
+                interest=0;
+                dueamount=0;
+                openingbalance=0;
+                closingbalance=0;
+                paid=0;
             }
-
-
-
-
-        };
-
+void displayinstalment(){
+        cout<<"\nInstalment No : "<<instalmentno;
+        cout<<"\nDue Date : "<<duedate;
+        cout<<"\nPrincipal : "<<principal;
+        cout<<"\nInterest : "<<interest;
+        cout<<"\nDue Amount : "<<dueamount;
+        cout<<"\nOpening Balance : "<<openingbalance;
+        cout<<"\nClosing Balance : "<<closingbalance;
+        cout<<"\nPaid Amount : "<<paid;
+        cout<<"\nOutstanding : "<<dueamount-paid;
+    }
+};
+class receipt{
+    public:
+    int receiptno;
+    int loanid;
+    string paymentdate;
+    double amount;
+    receipt(){
+        receiptno=0;
+        loanid=0;
+        paymentdate="";
+        amount=0;
+    }
+void displayreceipt(){
+        cout<<"\nReceipt Number : "<<receiptno;
+        cout<<"\nLoan ID : "<<loanid;
+        cout<<"\nPayment Date : "<<paymentdate;
+        cout<<"\nPayment Amount : "<<amount;
+    }
+};
+void validatedate(strimg date){
+    if(date.length()!=10||date[2]!='/'||date[5]!='/')
+{
+    throw rutime_error("Invalid Date Format!);
+}
+     for(int i=0;i<10;i++){
+         if(i==2 || i==5)
+            continue;
+         if(!isdigit(date[i]))
+            throw runtime_error("Invalid Date!");
+    }
+    int day=stoi(date.substr(0,2));
+    int month=stoi(date.substr(3,2));
+    int year=stoi(date.substr(6,4));
+    if(year<1 || month<1 || month>12 || day<1)
+        throw runtime_error("Invalid Date!");
+    int days=31;
+    if(month==4 || month==6 ||
+       month==9 || month==11){
+        days=30;
+    }
+    else if(month==2){
+        days=28;
+        if(year%400==0 ||
+           (year%4==0 && year%100!=0)){
+            days=29;
+        }
+    }
+    if(day>days)
+        throw runtime_error("Invalid Calendar Date!");
+}
+int datevalue(string date){
+int day=stoi(date.substr(0,2));
+int month=stoi(date.substr(3,2));
+int year=stoi(date.substr(6,4));
+return year*10000+month*100+day;
+}
+string addmonth(string date,int months){
+    int day=stoi(date.substr(0,2));
+    int month=stoi(date.substr(3,2));
+    int year=stoi(date.substr(6,4));
+    int total=year*12+(month-1)+months;
+    year=total/12;
+    month=total%12+1;
+    int days=31;
+    if(month==4 || month==6 ||
+       month==9 || month==11)
+        days=30;
+    else if(month==2){
+        days=28;
+        if(year%400==0 ||
+           (year%4==0 && year%100!=0))
+            days=29;
+    }
+    if(day>days)
+        day=days;
+    stringstream ss;
+    ss<<setfill('0')<<setw(2)<<day<<"/"
+      <<setw(2)<<month<<"/"<<setw(4)<<year;
+    return ss.str();
+}
+template<classT>
+    void writevalue(ofstream &file,T value){
+            file.write(reinterpret_cast<const char*>(&value),sizeof(T));
+    }
+void writestring(ofstream &file,string value){
+    uint32_t size=value.size();
+    writevalue(file,size);
+    file.write(value.c_str(),size);
+}
+void readstring(ifstream &file,string &value){
+    uint32_t size;
+    readvalue(file,size);
+    if(!file || size>1000000)
+        throw runtime_error("Invalid Binary String!");
+    value.resize(size);
+    file.read(&value[0],size);
+}
     class loanmamager{
         private:
         vector<borrower>borrowers;
         vector<loan>loans;
+        vector<instalment> instalments;
+        vector<receipt> receipts;
 
         public:
         void applyloan(){
