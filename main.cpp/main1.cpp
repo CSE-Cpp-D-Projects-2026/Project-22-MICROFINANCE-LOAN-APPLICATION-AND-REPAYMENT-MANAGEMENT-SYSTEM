@@ -347,62 +347,179 @@ void changeloanstatus(int index,string newstatus){
         }
         return balance;
     }
-
-
-        public:
-        void applyloan(){
-            loan l;
-
-            cout<<"Enter Loan ID : ";
-            cin>>l.loanid;
-
-            for(int i =0;i<loans.size();i++){
-                if(loans[i].loanid==l.loanid){
-                    cout<<"Loan ID already exists!";
-                    return;
-
-                }
-            }
-            cout<<"Enter borrower ID : ";
-            cin>>l.borrowerid;
-
-            bool found = false;
-
-            for(int i=0;i<borrowers.size();i++){
-                if(borrowers[i].id==l.borrowerid && borrowers[i].active){
-                    found = true;
-                    break;
-                }
-            }
-
-            if(!found){
-                cout<<"Active Borrower Not Found!";
+  public:
+    void addborrower(){
+        borrower b;
+        try{
+            b.getborrowerdetails();
+            validateborrowerid(b.id);
+            validateborrowerdetails(b);
+            borrowers.push_back(b);
+            cout<<"\nBorrower Registered Successfully!";
+        }
+catch(exception &e){
+            cout<<"\nError : "<<e.what();
+        }
+    }
+void searchborrower(){
+        int search_id;
+        cout<<"\nEnter Borrower ID to search : ";
+        cin>>search_id;
+        for(int i=0;i<borrowers.size();i++){
+            if(borrowers[i].id==search_id){
+                cout<<"\nBorrower Found!";
+                borrowers[i].displayborrower();
                 return;
             }
-
-            if(found){
-                cout<<"Enter Loan Amount : ";
-                cin>>l.amount;
-
-                cout<<"Enter Loan Purpose : ";
-                cin.ignore();
-                getline(cin,l.purpose);
-
-                cout<<"Enter Tenure in Months : ";
-                cin>>l.tenure;
-
-                cout<<"Enter Interest rate : ";
-                cin>>l.interest;
-
-                l.status = "Submitted";
-
-                loans.push_back(l);
-
-                cout<<"Loan Application Submitted Successfully";
-
-            }
-
         }
+cout<<"\nBorrower Not Found!";
+    }
+    void updateborrowerdetails(){
+        int update_id;
+        cout<<"\nEnter Borrower ID to update : ";
+        cin>>update_id;
+        for(int i=0;i<borrowers.size();i++){
+            if(borrowers[i].id==update_id){
+                borrower old=borrowers[i];
+                borrowers[i].updateborrower();
+                try{
+                    validateborrowerdetails(borrowers[i]);
+                    cout<<"\nBorrower Updated Successfully!";
+                }
+                catch(exception &e){
+                    borrowers[i]=old;
+                    cout<<"\nError : "<<e.what();
+                }
+                return;
+            }
+        }
+ void changeborrowerstatus(){
+        int status_id;
+        cout<<"\nEnter Borrower ID : ";
+        cin>>status_id;
+        for(int i=0;i<borrowers.size();i++){
+            if(borrowers[i].id==status_id){
+                borrowers[i].changeborrowerstatus();
+                return;
+            }
+        }
+        cout<<"\nBorrower Not Found!";
+    }
+        void applyloan(){
+            loan l;
+try{
+    cout<<"\nEnter Loan ID : ";
+            cin>>l.loanid;
+            validateloanid(l.loanid);
+            cout<<"Enter Borrower ID : ";
+            cin>>l.borrowerid;
+     if(findborrower(l.borrowerid)==-1)
+                throw runtime_error("Active Borrower Not Found!");
+            cout<<"Enter Loan Amount : ";
+            cin>>l.amount;
+            cout<<"Enter Loan Purpose : ";
+            cin.ignore(numeric_limits<streamsize>::max(),'\n');
+            getline(cin,l.purpose);
+            cout<<"Enter Tenure in Months : ";
+            cin>>l.tenure;
+            cout<<"Enter Interest Rate : ";
+            cin>>l.interest;
+            cout<<"Enter Application Date (DD/MM/YYYY) : ";
+            cin>>l.applicationdate;
+ validatedate(l.applicationdate);
+            cout<<"\n1.Simple Interest";
+            cout<<"\n2.Compound Interest";
+            int choice;
+            cout<<"\nSelect Interest Method : ";
+            cin>>choice;
+            if(choice==1)
+                l.interestmethod="Simple";
+            else if(choice==2)
+                l.interestmethod="Compound";
+            else
+                throw runtime_error("Invalid Interest Method!");
+            validateloandetails(l);
+            l.status="Submitted";
+            loans.push_back(l);
+            cout<<"\nLoan Application Submitted Successfully!";
+        }
+        catch(exception &e){
+              cout<<"\nError : "<<e.what();
+        }
+    }
+void reviewloan(){
+        int search_id;
+        cout<<"\nEnter Loan ID to review : ";
+        cin>>search_id;
+        int index=findloan(search_id);
+        if(index==-1){
+            cout<<"\nLoan Not Found!";
+            return;
+        }
+        try{
+            loans[index].displayloan();
+            if(loans[index].status!="Submitted" &&
+               loans[index].status!="Under Review"){
+                throw runtime_error("Loan Cannot Be Reviewed!");
+            }
+            cout<<"\n\n1.Under Review";
+            cout<<"\n2.Approve Loan";
+            cout<<"\n3.Reject Loan";
+            int choice;
+            cout<<"\nEnter Choice : ";
+            cin>>choice;
+            cin.ignore(numeric_limits<streamsize>::max(),'\n');
+            cout<<"\nEnter Review Remarks : ";
+            getline(cin,loans[index].reviewremarks);
+            if(choice==1){
+                changeloanstatus(index,"Under Review");
+                cout<<"\nMoved to Under Review!";
+            }
+            else if(choice==2){
+                cout<<"\nEnter Approval Limit : ";
+                cin>>loans[index].approval_limit;
+                if(loans[index].approval_limit<loans[index].amount){
+                    loans[index].approval_limit=0;
+                    throw runtime_error("Approval Limit Is Insufficient!");
+                }
+                changeloanstatus(index,"Approved");
+                cout<<"\nLoan Approved Successfully!";
+            }
+            else if(choice==3){
+                changeloanstatus(index,"Rejected");
+                cout<<"\nLoan Rejected Successfully!";
+            }
+            else{
+                throw runtime_error("Invalid Choice!");
+            }
+        }
+        catch(exception &e){
+            cout<<"\nError : "<<e.what();
+        }
+    }
+ void disburse loan_dummy();
+    void disburseloan(){
+        int id;
+        cout<<"\nEnter Loan ID : ";
+        cin>>id;
+        int index=findloan(id);
+        if(index==-1){
+            cout<<"\nLoan Not Found!";
+            return;
+        }
+        try{
+            if(loans[index].status!="Approved")
+                throw runtime_error("Only Approved Loans Can Be Disbursed!");
+            changeloanstatus(index,"Disbursed");
+            cout<<"\nLoan Disbursed Successfully!";
+            generateschedule_internal(index);
+        }
+        catch(exception &e){
+            cout<<"\nError : "<<e.what();
+        }
+    }
+
+
         void addborrower(){
             borrower b;
             b.getborrowerdetails();
