@@ -265,6 +265,89 @@ void readstring(ifstream &file,string &value){
         vector<loan>loans;
         vector<instalment> instalments;
         vector<receipt> receipts;
+void validateborrowerid(int id){
+
+        if(id<=0)
+            throw runtime_error("Borrower ID Must Be Positive!");
+        for(int i=0;i<borrowers.size();i++){
+            if(borrowers[i].id==id)
+                throw runtime_error("Borrower ID Already Exists!");
+        }
+    }
+void validateloanid(int id){
+        if(id<=0)
+            throw runtime_error("Loan ID Must Be Positive!");
+        for(int i=0;i<loans.size();i++){
+            if(loans[i].loanid==id)
+                throw runtime_error("Loan ID Already Exists!");
+        }
+    }
+void validateborrowerdetails(borrower b){
+        if(b.name.empty())
+            throw runtime_error("Name Cannot Be Empty!");
+        if(b.phone.empty())
+            throw runtime_error("Phone Cannot Be Empty!");
+        if(b.address.empty())
+            throw runtime_error("Address Cannot Be Empty!");
+        if(b.occupation.empty())
+            throw runtime_error("Occupation Cannot Be Empty!");
+        if(b.group.empty())
+            throw runtime_error("Group Cannot Be Empty!");
+    }
+int findborrower(int id){
+        for(int i=0;i<borrowers.size();i++){
+            if(borrowers[i].id==id && borrowers[i].active)
+                return i;
+        }
+        return -1;
+    }
+ int findloan(int id){
+        for(int i=0;i<loans.size();i++){
+            if(loans[i].loanid==id)
+                return i;
+        }
+        return -1;
+    }
+void validateloandetails(loan l){
+        if(l.amount<=0)
+            throw runtime_error("Loan Amount Must Be Positive!");
+        if(l.tenure<=0 || l.tenure>120)
+            throw runtime_error("Invalid Loan Tenure!");
+        if(l.interest<0 || l.interest>100)
+            throw runtime_error("Invalid Interest Rate!");
+        if(l.purpose.empty())
+            throw runtime_error("Loan Purpose Cannot Be Empty!");
+    }
+void changeloanstatus(int index,string newstatus){
+        string oldstatus=loans[index].status;
+        bool valid=false;
+        if(oldstatus=="Submitted" &&
+           (newstatus=="Under Review" ||
+            newstatus=="Cancelled"))
+            valid=true;
+        else if(oldstatus=="Under Review" &&
+                (newstatus=="Approved" ||
+                 newstatus=="Rejected" ||
+                 newstatus=="Cancelled"))
+            valid=true;
+        else if(oldstatus=="Approved" &&
+                newstatus=="Disbursed")
+            valid=true;
+        if(!valid)
+            throw runtime_error("Invalid Loan Status Transition!");
+        loans[index].status=newstatus;
+    }
+ double getoutstanding(int id){
+        double balance=0;
+        for(int i=0;i<instalments.size();i++){
+            if(instalments[i].loanid==id){
+                balance+=instalments[i].dueamount-
+                         instalments[i].paid;
+            }
+        }
+        return balance;
+    }
+
 
         public:
         void applyloan(){
