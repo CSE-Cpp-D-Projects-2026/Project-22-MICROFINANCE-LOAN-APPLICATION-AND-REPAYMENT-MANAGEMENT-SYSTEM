@@ -12,10 +12,6 @@
 #include <cmath>
 
 using namespace std;
-
-// ==========================================
-// 2.1 BORROWER REGISTRATION
-// ==========================================
 class borrower{
     public:
     int id;
