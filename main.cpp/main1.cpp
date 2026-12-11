@@ -262,3 +262,425 @@ string addmonth(string date,int months){
       <<setw(2)<<month<<"/"<<setw(4)<<year;
     return ss.str();
 }
+
+// ==========================================
+// 2.6 FILE HANDLING HELPERS
+// ==========================================
+template<class T>
+void writevalue(ofstream &file,T value){
+    file.write(reinterpret_cast<const char*>(&value),sizeof(T));
+}
+
+template<class T>
+void readvalue(ifstream &file,T &value){
+    file.read(reinterpret_cast<char*>(&value),sizeof(T));
+}
+
+void writestring(ofstream &file,string value){
+    uint32_t size=value.size();
+    writevalue(file,size);
+    file.write(value.c_str(),size);
+}
+
+void readstring(ifstream &file,string &value){
+    uint32_t size;
+    readvalue(file,size);
+    if(!file || size>1000000)
+        throw runtime_error("Invalid Binary String!");
+    value.resize(size);
+    if(size > 0)
+        file.read(&value[0],size);
+}
+
+// ==========================================
+// LOAN MANAGER CLASS
+// ==========================================
+class loanmamager{
+    private:
+    vector<borrower> borrowers;
+    vector<loan> loans;
+    vector<instalment> instalments;
+    vector<receipt> receipts;
+    
+    // ======================================
+    // 3.1 UNIQUE IDENTIFIER VALIDATION
+    // ======================================
+    void validateborrowerid(int id){
+        if(id<=0)
+            throw runtime_error("Borrower ID Must Be Positive!");
+        for(size_t i=0;i<borrowers.size();i++){
+            if(borrowers[i].id==id)
+                throw runtime_error("Borrower ID Already Exists!");
+        }
+    }
+
+    void validateloanid(int id){
+        if(id<=0)
+            throw runtime_error("Loan ID Must Be Positive!");
+        for(size_t i=0;i<loans.size();i++){
+            if(loans[i].loanid==id)
+                throw runtime_error("Loan ID Already Exists!");
+        }
+    }
+
+    void validateborrowerdetails(borrower b){
+        if(b.name.empty())
+            throw runtime_error("Name Cannot Be Empty!");
+        if(b.phone.empty())
+            throw runtime_error("Phone Cannot Be Empty!");
+        if(b.address.empty())
+            throw runtime_error("Address Cannot Be Empty!");
+        if(b.occupation.empty())
+            throw runtime_error("Occupation Cannot Be Empty!");
+        if(b.group.empty())
+            throw runtime_error("Group Cannot Be Empty!");
+    }
+
+    // ======================================
+    // 3.2 RELATED RECORD VALIDATION
+    // ======================================
+    int findborrower(int id){
+        for(size_t i=0;i<borrowers.size();i++){
+            if(borrowers[i].id==id && borrowers[i].active)
+                return i;
+        }
+        return -1;
+    }
+
+    int findloan(int id){
+        for(size_t i=0;i<loans.size();i++){
+            if(loans[i].loanid==id)
+                return i;
+        }
+        return -1;
+    }
+
+    void validateloandetails(loan l){
+        if(l.amount<=0)
+            throw runtime_error("Loan Amount Must Be Positive!");
+        if(l.tenure<=0 || l.tenure>120)
+            throw runtime_error("Invalid Loan Tenure!");
+        if(l.interest<0 || l.interest>100)
+            throw runtime_error("Invalid Interest Rate!");
+        if(l.purpose.empty())
+            throw runtime_error("Loan Purpose Cannot Be Empty!");
+    }
+
+    // ======================================
+    // 3.3 STATUS TRANSITION VALIDATION
+    // ======================================
+    void changeloanstatus(int index,string newstatus){
+        string oldstatus=loans[index].status;
+        bool valid=false;
+        if(oldstatus=="Submitted" &&
+           (newstatus=="Under Review" ||
+            newstatus=="Cancelled"))
+            valid=true;
+        else if(oldstatus=="Under Review" &&
+                (newstatus=="Approved" ||
+                 newstatus=="Rejected" ||
+                 newstatus=="Cancelled"))
+            valid=true;
+        else if(oldstatus=="Approved" &&
+                newstatus=="Disbursed")
+            valid=true;
+        if(!valid)
+            throw runtime_error("Invalid Loan Status Transition!");
+        loans[index].status=newstatus;
+    }
+
+    // ======================================
+    // 3.4 OUTSTANDING BALANCE
+    // ======================================
+    double getoutstanding(int id){
+        double balance=0;
+        for(size_t i=0;i<instalments.size();i++){
+            if(instalments[i].loanid==id){
+                balance+=instalments[i].dueamount-
+                         instalments[i].paid;
+            }
+        }
+        return balance;
+    }
+
+    // ======================================
+    // 2.1 BORROWER REGISTRATION
+    // ======================================
+    public:
+    void addborrower(){
+        borrower b;
+        try{
+            b.getborrowerdetails();
+            validateborrowerid(b.id);
+            validateborrowerdetails(b);
+            borrowers.push_back(b);
+            cout<<"\nBorrower Registered Successfully!";
+        }
+        catch(exception &e){
+            cout<<"\nError : "<<e.what();
+        }
+    }
+
+    void searchborrower(){
+        int search_id;
+        cout<<"\nEnter Borrower ID to search : ";
+        cin>>search_id;
+        for(size_t i=0;i<borrowers.size();i++){
+            if(borrowers[i].id==search_id){
+                cout<<"\nBorrower Found!";
+                borrowers[i].displayborrower();
+                return;
+            }
+        }
+        cout<<"\nBorrower Not Found!";
+    }
+
+    void updateborrowerdetails(){
+        int update_id;
+        cout<<"\nEnter Borrower ID to update : ";
+        cin>>update_id;
+        for(size_t i=0;i<borrowers.size();i++){
+            if(borrowers[i].id==update_id){
+                borrower old=borrowers[i];
+                borrowers[i].updateborrower();
+                try{
+                    validateborrowerdetails(borrowers[i]);
+                    cout<<"\nBorrower Updated Successfully!";
+                }
+                catch(exception &e){
+                    borrowers[i]=old;
+                    cout<<"\nError : "<<e.what();
+                }
+                return;
+            }
+        }
+        cout<<"\nBorrower Not Found!";
+    }
+
+    void changeborrowerstatus(){
+        int status_id;
+        cout<<"\nEnter Borrower ID : ";
+        cin>>status_id;
+        for(size_t i=0;i<borrowers.size();i++){
+            if(borrowers[i].id==status_id){
+                borrowers[i].changeborrowerstatus();
+                return;
+            }
+        }
+        cout<<"\nBorrower Not Found!";
+    }
+
+    // ======================================
+    // 2.2 LOAN APPLICATION
+    // ======================================
+    void applyloan(){
+        loan l;
+        try{
+            cout<<"\nEnter Loan ID : ";
+            cin>>l.loanid;
+            validateloanid(l.loanid);
+            cout<<"Enter Borrower ID : ";
+            cin>>l.borrowerid;
+            if(findborrower(l.borrowerid)==-1)
+                throw runtime_error("Active Borrower Not Found!");
+            cout<<"Enter Loan Amount : ";
+            cin>>l.amount;
+            cout<<"Enter Loan Purpose : ";
+            cin.ignore(numeric_limits<streamsize>::max(),'\n');
+            getline(cin,l.purpose);
+            cout<<"Enter Tenure in Months : ";
+            cin>>l.tenure;
+            cout<<"Enter Interest Rate : ";
+            cin>>l.interest;
+            cout<<"Enter Application Date (DD/MM/YYYY) : ";
+            cin>>l.applicationdate;
+            validatedate(l.applicationdate);
+            cout<<"\n1.Simple Interest";
+            cout<<"\n2.Compound Interest";
+            int choice;
+            cout<<"\nSelect Interest Method : ";
+            cin>>choice;
+            if(choice==1)
+                l.interestmethod="Simple";
+            else if(choice==2)
+                l.interestmethod="Compound";
+            else
+                throw runtime_error("Invalid Interest Method!");
+            validateloandetails(l);
+            l.status="Submitted";
+            loans.push_back(l);
+            cout<<"\nLoan Application Submitted Successfully!";
+        }
+        catch(exception &e){
+            cout<<"\nError : "<<e.what();
+        }
+    }
+
+    // ======================================
+    // 2.2 LOAN REVIEW AND APPROVAL
+    // ======================================
+    void reviewloan(){
+        int search_id;
+        cout<<"\nEnter Loan ID to review : ";
+        cin>>search_id;
+        int index=findloan(search_id);
+        if(index==-1){
+            cout<<"\nLoan Not Found!";
+            return;
+        }
+        try{
+            loans[index].displayloan();
+            if(loans[index].status!="Submitted" &&
+               loans[index].status!="Under Review"){
+                throw runtime_error("Loan Cannot Be Reviewed!");
+            }
+            cout<<"\n\n1.Under Review";
+            cout<<"\n2.Approve Loan";
+            cout<<"\n3.Reject Loan";
+            int choice;
+            cout<<"\nEnter Choice : ";
+            cin>>choice;
+            cin.ignore(numeric_limits<streamsize>::max(),'\n');
+            cout<<"\nEnter Review Remarks : ";
+            getline(cin,loans[index].reviewremarks);
+            if(choice==1){
+                changeloanstatus(index,"Under Review");
+                cout<<"\nMoved to Under Review!";
+            }
+            else if(choice==2){
+                cout<<"\nEnter Approval Limit : ";
+                cin>>loans[index].approval_limit;
+                if(loans[index].approval_limit<loans[index].amount){
+                    loans[index].approval_limit=0;
+                    throw runtime_error("Approval Limit Is Insufficient!");
+                }
+                changeloanstatus(index,"Approved");
+                cout<<"\nLoan Approved Successfully!";
+            }
+            else if(choice==3){
+                changeloanstatus(index,"Rejected");
+                cout<<"\nLoan Rejected Successfully!";
+            }
+            else{
+                throw runtime_error("Invalid Choice!");
+            }
+        }
+        catch(exception &e){
+            cout<<"\nError : "<<e.what();
+        }
+    }
+
+    // ======================================
+    // 2.2 LOAN DISBURSEMENT
+    // ======================================
+    void disburseloan(){
+        int id;
+        cout<<"\nEnter Loan ID : ";
+        cin>>id;
+        int index=findloan(id);
+        if(index==-1){
+            cout<<"\nLoan Not Found!";
+            return;
+        }
+        try{
+            if(loans[index].status!="Approved")
+                throw runtime_error("Only Approved Loans Can Be Disbursed!");
+            generateschedule_internal(index);
+            changeloanstatus(index,"Disbursed");
+            cout<<"\nLoan Disbursed Successfully!";
+        }
+        catch(exception &e){
+            cout<<"\nError : "<<e.what();
+        }
+    }
+
+    // ======================================
+    // 2.3 REPAYMENT SCHEDULE GENERATION
+    // ======================================
+    void generateschedule_internal(int index){
+        int id=loans[index].loanid;
+        for(size_t i=0;i<instalments.size();i++){
+            if(instalments[i].loanid==id)
+                throw runtime_error("Schedule Already Exists!");
+        }
+        double balance=loans[index].amount;
+        double principal=loans[index].amount/loans[index].tenure;
+
+        // The entered annual interest rate is converted to a monthly rate.
+        // Simple interest uses principal x annual rate x time.
+        // Compound interest is compounded monthly for the selected tenure.
+        double annualRate = loans[index].interest / 100.0;
+        double totalinterest = 0.0;
+        if(loans[index].interestmethod == "Simple") {
+            totalinterest = loans[index].amount * annualRate *
+                            loans[index].tenure / 12.0;
+        }
+        else if(loans[index].interestmethod == "Compound") {
+            double monthlyRate = annualRate / 12.0;
+            totalinterest = loans[index].amount *
+                (pow(1.0 + monthlyRate, loans[index].tenure) - 1.0);
+        }
+        else {
+            throw runtime_error("Unknown Interest Method!");
+        }
+
+        // This project distributes the calculated total interest equally
+        // across the equal-principal instalments.
+        double monthlyinterest = totalinterest / loans[index].tenure;
+        for(int j=1;j<=loans[index].tenure;j++){
+            instalment ins;
+            ins.loanid=id;
+            ins.instalmentno=j;
+            ins.duedate=addmonth(loans[index].applicationdate,j);
+            ins.openingbalance=balance;
+            if(j==loans[index].tenure)
+                ins.principal=balance;
+            else
+                ins.principal=principal;
+            ins.interest=monthlyinterest;
+            ins.dueamount=ins.principal+ins.interest;
+            balance-=ins.principal;
+            ins.closingbalance=balance;
+            ins.paid=0;
+            instalments.push_back(ins);
+        }
+        cout<<"\nRepayment Schedule Generated Successfully!";
+    }
+
+    void generateschedule(){
+        int id;
+        cout<<"\nEnter Loan ID : ";
+        cin>>id;
+        int index=findloan(id);
+        if(index==-1){
+            cout<<"\nLoan Not Found!";
+            return;
+        }
+        try{
+            if(loans[index].status!="Disbursed")
+                throw runtime_error("Loan Must Be Disbursed First!");
+            generateschedule_internal(index);
+        }
+        catch(exception &e){
+            cout<<"\nError : "<<e.what();
+        }
+    }
+
+    void displayschedule(){
+        int id;
+        cout<<"\nEnter Loan ID : ";
+        cin>>id;
+        bool found=false;
+        for(size_t i=0;i<instalments.size();i++){
+            if(instalments[i].loanid==id){
+                instalments[i].displayinstalment();
+                cout<<"\n----------------------";
+                found=true;
+            }
+        }
+        if(!found)
+            cout<<"\nSchedule Not Found!";
+    }
+
+    
+};
