@@ -940,6 +940,498 @@ class loanmamager{
         }
     }
 
-
     
+    // ======================================
+    // 2.6 TEXT FILE PERSISTENCE
+    // ======================================
+    void savetext(){
+        try{
+            ofstream file("microfinance.txt");
+            if(!file)
+                throw runtime_error("Unable to Open Text File!");
+            file<<borrowers.size()<<"\n";
+            for(size_t i=0;i<borrowers.size();i++){
+                file<<borrowers[i].id<<"\n";
+                file<<quoted(borrowers[i].name)<<"\n";
+                file<<quoted(borrowers[i].phone)<<"\n";
+                file<<quoted(borrowers[i].address)<<"\n";
+                file<<quoted(borrowers[i].occupation)<<"\n";
+                file<<quoted(borrowers[i].group)<<"\n";
+                file<<borrowers[i].active<<"\n";
+            }
+            file<<loans.size()<<"\n";
+            for(size_t i=0;i<loans.size();i++){
+                file<<loans[i].loanid<<"\n";
+                file<<loans[i].borrowerid<<"\n";
+                file<<loans[i].amount<<"\n";
+                file<<quoted(loans[i].purpose)<<"\n";
+                file<<loans[i].tenure<<"\n";
+                file<<loans[i].interest<<"\n";
+                file<<quoted(loans[i].status)<<"\n";
+                file<<quoted(loans[i].applicationdate)<<"\n";
+                file<<quoted(loans[i].interestmethod)<<"\n";
+                file<<quoted(loans[i].reviewremarks)<<"\n";
+                file<<loans[i].approval_limit<<"\n";
+            }
+            file<<instalments.size()<<"\n";
+            for(size_t i=0;i<instalments.size();i++){
+                file<<instalments[i].loanid<<"\n";
+                file<<instalments[i].instalmentno<<"\n";
+                file<<quoted(instalments[i].duedate)<<"\n";
+                file<<instalments[i].principal<<"\n";
+                file<<instalments[i].interest<<"\n";
+                file<<instalments[i].dueamount<<"\n";
+                file<<instalments[i].openingbalance<<"\n";
+                file<<instalments[i].closingbalance<<"\n";
+                file<<instalments[i].paid<<"\n";
+            }
+            file<<receipts.size()<<"\n";
+            for(size_t i=0;i<receipts.size();i++){
+                file<<receipts[i].receiptno<<"\n";
+                file<<receipts[i].loanid<<"\n";
+                file<<quoted(receipts[i].paymentdate)<<"\n";
+                file<<receipts[i].amount<<"\n";
+            }
+            if(!file)
+                throw runtime_error("Error Writing Text File!");
+            file.close();
+            cout<<"\nAll Records Saved Successfully!";
+        }
+        catch(exception &e){
+            cout<<"\nFile Error : "<<e.what();
+        }
+    }
+
+    // Load text file
+    void loadtext(){
+        try{
+            ifstream file("microfinance.txt");
+            if(!file)
+                throw runtime_error("Text File Not Found!");
+            vector<borrower> newborrowers;
+            vector<loan> newloans;
+            vector<instalment> newinstalments;
+            vector<receipt> newreceipts;
+            int count;
+            file>>count;
+            if(!file || count<0 || count>100000)
+                throw runtime_error("Invalid Borrower Data!");
+            for(int i=0;i<count;i++){
+                borrower b;
+                file>>b.id;
+                file>>quoted(b.name);
+                file>>quoted(b.phone);
+                file>>quoted(b.address);
+                file>>quoted(b.occupation);
+                file>>quoted(b.group);
+                file>>b.active;
+                newborrowers.push_back(b);
+            }
+            file>>count;
+            if(!file || count<0 || count>100000)
+                throw runtime_error("Invalid Loan Data!");
+            for(int i=0;i<count;i++){
+                loan l;
+                file>>l.loanid;
+                file>>l.borrowerid;
+                file>>l.amount;
+                file>>quoted(l.purpose);
+                file>>l.tenure;
+                file>>l.interest;
+                file>>quoted(l.status);
+                file>>quoted(l.applicationdate);
+                file>>quoted(l.interestmethod);
+                file>>quoted(l.reviewremarks);
+                file>>l.approval_limit;
+                newloans.push_back(l);
+            }
+            file>>count;
+            if(!file || count<0 || count>1000000)
+                throw runtime_error("Invalid Schedule Data!");
+            for(int i=0;i<count;i++){
+                instalment ins;
+                file>>ins.loanid;
+                file>>ins.instalmentno;
+                file>>quoted(ins.duedate);
+                file>>ins.principal;
+                file>>ins.interest;
+                file>>ins.dueamount;
+                file>>ins.openingbalance;
+                file>>ins.closingbalance;
+                file>>ins.paid;
+                newinstalments.push_back(ins);
+            }
+            file>>count;
+            if(!file || count<0 || count>1000000)
+                throw runtime_error("Invalid Receipt Data!");
+            for(int i=0;i<count;i++){
+                receipt r;
+                file>>r.receiptno;
+                file>>r.loanid;
+                file>>quoted(r.paymentdate);
+                file>>r.amount;
+                newreceipts.push_back(r);
+            }
+            if(!file)
+                throw runtime_error("Error Reading Text File!");
+            borrowers=newborrowers;
+            loans=newloans;
+            instalments=newinstalments;
+            receipts=newreceipts;
+            cout<<"\nAll Records Loaded Successfully!";
+        }
+        catch(exception &e){
+            cout<<"\nFile Error : "<<e.what();
+        }
+    }
+
+    // ======================================
+    // 2.6 BINARY FILE PERSISTENCE
+    // ======================================
+    void savebinary(){
+        try{
+            ofstream file("microfinance.dat",ios::binary);
+            if(!file)
+                throw runtime_error("Unable to Open Binary File!");
+            uint32_t count;
+
+            // Borrowers
+            count=borrowers.size();
+            writevalue(file,count);
+            for(size_t i=0;i<borrowers.size();i++){
+                writevalue(file,borrowers[i].id);
+                writestring(file,borrowers[i].name);
+                writestring(file,borrowers[i].phone);
+                writestring(file,borrowers[i].address);
+                writestring(file,borrowers[i].occupation);
+                writestring(file,borrowers[i].group);
+                writevalue(file,borrowers[i].active);
+            }
+
+            // Loans
+            count=loans.size();
+            writevalue(file,count);
+            for(size_t i=0;i<loans.size();i++){
+                writevalue(file,loans[i].loanid);
+                writevalue(file,loans[i].borrowerid);
+                writevalue(file,loans[i].amount);
+                writestring(file,loans[i].purpose);
+                writevalue(file,loans[i].tenure);
+                writevalue(file,loans[i].interest);
+                writestring(file,loans[i].status);
+                writestring(file,loans[i].applicationdate);
+                writestring(file,loans[i].interestmethod);
+                writestring(file,loans[i].reviewremarks);
+                writevalue(file,loans[i].approval_limit);
+            }
+
+            // Instalments
+            count=instalments.size();
+            writevalue(file,count);
+            for(size_t i=0;i<instalments.size();i++){
+                writevalue(file,instalments[i].loanid);
+                writevalue(file,instalments[i].instalmentno);
+                writestring(file,instalments[i].duedate);
+                writevalue(file,instalments[i].principal);
+                writevalue(file,instalments[i].interest);
+                writevalue(file,instalments[i].dueamount);
+                writevalue(file,instalments[i].openingbalance);
+                writevalue(file,instalments[i].closingbalance);
+                writevalue(file,instalments[i].paid);
+            }
+
+            // Receipts
+            count=receipts.size();
+            writevalue(file,count);
+            for(size_t i=0;i<receipts.size();i++){
+                writevalue(file,receipts[i].receiptno);
+                writevalue(file,receipts[i].loanid);
+                writestring(file,receipts[i].paymentdate);
+                writevalue(file,receipts[i].amount);
+            }
+            if(!file)
+                throw runtime_error("Binary Writing Failed!");
+            file.close();
+            cout<<"\nBinary Records Saved Successfully!";
+        }
+        catch(exception &e){
+            cout<<"\nBinary File Error : "<<e.what();
+        }
+    }
+
+    // Load binary file
+    void loadbinary(){
+        try{
+            ifstream file("microfinance.dat",ios::binary);
+            if(!file)
+                throw runtime_error("Binary File Not Found!");
+            vector<borrower> newborrowers;
+            vector<loan> newloans;
+            vector<instalment> newinstalments;
+            vector<receipt> newreceipts;
+            uint32_t count;
+
+            // Borrowers
+            readvalue(file,count);
+            if(!file || count>100000)
+                throw runtime_error("Invalid Binary Borrower Data!");
+            for(uint32_t i=0;i<count;i++){
+                borrower b;
+                readvalue(file,b.id);
+                readstring(file,b.name);
+                readstring(file,b.phone);
+                readstring(file,b.address);
+                readstring(file,b.occupation);
+                readstring(file,b.group);
+                readvalue(file,b.active);
+                newborrowers.push_back(b);
+            }
+
+            // Loans
+            readvalue(file,count);
+            if(!file || count>100000)
+                throw runtime_error("Invalid Binary Loan Data!");
+            for(uint32_t i=0;i<count;i++){
+                loan l;
+                readvalue(file,l.loanid);
+                readvalue(file,l.borrowerid);
+                readvalue(file,l.amount);
+                readstring(file,l.purpose);
+                readvalue(file,l.tenure);
+                readvalue(file,l.interest);
+                readstring(file,l.status);
+                readstring(file,l.applicationdate);
+                readstring(file,l.interestmethod);
+                readstring(file,l.reviewremarks);
+                readvalue(file,l.approval_limit);
+                newloans.push_back(l);
+            }
+
+            // Instalments
+            readvalue(file,count);
+            if(!file || count>1000000)
+                throw runtime_error("Invalid Binary Schedule Data!");
+            for(uint32_t i=0;i<count;i++){
+                instalment ins;
+                readvalue(file,ins.loanid);
+                readvalue(file,ins.instalmentno);
+                readstring(file,ins.duedate);
+                readvalue(file,ins.principal);
+                readvalue(file,ins.interest);
+                readvalue(file,ins.dueamount);
+                readvalue(file,ins.openingbalance);
+                readvalue(file,ins.closingbalance);
+                readvalue(file,ins.paid);
+                newinstalments.push_back(ins);
+            }
+
+            // Receipts
+            readvalue(file,count);
+            if(!file || count>1000000)
+                throw runtime_error("Invalid Binary Receipt Data!");
+            for(uint32_t i=0;i<count;i++){
+                receipt r;
+                readvalue(file,r.receiptno);
+                readvalue(file,r.loanid);
+                readstring(file,r.paymentdate);
+                readvalue(file,r.amount);
+                newreceipts.push_back(r);
+            }
+            if(!file)
+                throw runtime_error("Binary Reading Failed!");
+            borrowers=newborrowers;
+            loans=newloans;
+            instalments=newinstalments;
+            receipts=newreceipts;
+            cout<<"\nBinary Records Loaded Successfully!";
+        }
+        catch(exception &e){
+            cout<<"\nBinary File Error : "<<e.what();
+        }
+    }
+
+    // ======================================
+    // LOAN MANAGER MENU
+    // ======================================
+    void reportmenu(){
+        int choice;
+        do{
+            cout<<"\n\n--------- REPORTS ---------";
+            cout<<"\n1.Borrower-wise Loan History";
+            cout<<"\n2.Due and Overdue Instalments";
+            cout<<"\n3.Collection Summary";
+            cout<<"\n4.Outstanding Portfolio";
+            cout<<"\n5.Loan Status Report";
+            cout<<"\n6.Filter Loans by Date";
+            cout<<"\n7.Sort Loans by Amount";
+            cout<<"\n0.Back";
+            cout<<"\nEnter Choice : ";
+            if(!(cin>>choice)){
+                cin.clear();
+                cin.ignore(numeric_limits<streamsize>::max(),'\n');
+                cout<<"\nInvalid Menu Input!";
+                continue;
+            }
+            switch(choice){
+                case 1:
+                    borrowerloanhistory();
+                    break;
+                case 2:
+                    overdueReport();
+                    break;
+                case 3:
+                    collectionreport();
+                    break;
+                case 4:
+                    outstandingreport();
+                    break;
+                case 5:
+                    loanstatusreport();
+                    break;
+                case 6:
+                    filterloansbydate();
+                    break;
+                case 7:
+                    sortloans();
+                    break;
+                case 0:
+                    break;
+                default:
+                    cout<<"\nInvalid Choice!";
+            }
+        }while(choice!=0);
+    }
+
+    void filemenu(){
+        int choice;
+        do{
+            cout<<"\n\n--------- FILE HANDLING ---------";
+            cout<<"\n1.Save Text File";
+            cout<<"\n2.Load Text File";
+            cout<<"\n3.Save Binary File";
+            cout<<"\n4.Load Binary File";
+            cout<<"\n0.Back";
+            cout<<"\nEnter Choice : ";
+            if(!(cin>>choice)){
+                cin.clear();
+                cin.ignore(numeric_limits<streamsize>::max(),'\n');
+                cout<<"\nInvalid Menu Input!";
+                continue;
+            }
+            switch(choice){
+                case 1:
+                    savetext();
+                    break;
+                case 2:
+                    loadtext();
+                    break;
+                case 3:
+                    savebinary();
+                    break;
+                case 4:
+                    loadbinary();
+                    break;
+                case 0:
+                    break;
+                default:
+                    cout<<"\nInvalid Choice!";
+            }
+        }while(choice!=0);
+    }
 };
+
+// ==========================================
+// MAIN FUNCTION
+// ==========================================
+int main(){
+    int choice;
+    loanmamager manager;
+    do{
+        cout<<"\n\n";
+        cout<<"========================================";
+        cout<<"\n      MICROFINANCE LOAN MANAGEMENT";
+        cout<<"\n========================================";
+        cout<<"\n\n--------- BORROWER MANAGEMENT ---------";
+        cout<<"\n1.Register Borrower";
+        cout<<"\n2.Search Borrower";
+        cout<<"\n3.Update Borrower";
+        cout<<"\n4.Change Borrower Status";
+
+        cout<<"\n\n--------- LOAN MANAGEMENT ---------";
+        cout<<"\n5.Apply Loan";
+        cout<<"\n6.Review Loan";
+        cout<<"\n7.Disburse Loan";
+        cout<<"\n8.Generate Repayment Schedule";
+        cout<<"\n9.Display Repayment Schedule";
+        cout<<"\n10.Collect Repayment";
+        cout<<"\n11.Display All Loans";
+        cout<<"\n12.Display Receipts";
+        cout<<"\n13.Cancel Loan";
+
+        cout<<"\n\n--------- OTHER OPTIONS ---------";
+        cout<<"\n14.Reports";
+        cout<<"\n15.File Handling";
+        cout<<"\n0.Exit";
+
+        cout<<"\n\nEnter Your Choice : ";
+        if(!(cin>>choice)){
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(),'\n');
+            cout<<"\nInvalid Menu Input!";
+            continue;
+        }
+        switch(choice){
+            case 1:
+                manager.addborrower();
+                break;
+            case 2:
+                manager.searchborrower();
+                break;
+            case 3:
+                manager.updateborrowerdetails();
+                break;
+            case 4:
+                manager.changeborrowerstatus();
+                break;
+            case 5:
+                manager.applyloan();
+                break;
+            case 6:
+                manager.reviewloan();
+                break;
+            case 7:
+                manager.disburseloan();
+                break;
+            case 8:
+                manager.generateschedule();
+                break;
+            case 9:
+                manager.displayschedule();
+                break;
+            case 10:
+                manager.collectrepayment();
+                break;
+            case 11:
+                manager.displayallloans();
+                break;
+            case 12:
+                manager.displayreceipts();
+                break;
+            case 13:
+                manager.cancellloan();
+                break;
+            case 14:
+                manager.reportmenu();
+                break;
+            case 15:
+                manager.filemenu();
+                break;
+            case 0:
+                cout<<"\nExiting Application...";
+                break;
+            default:
+                cout<<"\nInvalid Choice!";
+        }
+    }while(choice!=0);
+    return 0;
+}
