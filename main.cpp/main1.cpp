@@ -682,5 +682,264 @@ class loanmamager{
             cout<<"\nSchedule Not Found!";
     }
 
+    // ======================================
+    // 2.4 REPAYMENT COLLECTION
+    // ======================================
+    void collectrepayment(){
+        receipt r;
+        try{
+            cout<<"\nEnter Receipt Number : ";
+            cin>>r.receiptno;
+            if(r.receiptno<=0)
+                throw runtime_error("Invalid Receipt Number!");
+            for(size_t i=0;i<receipts.size();i++){
+                if(receipts[i].receiptno==r.receiptno)
+                    throw runtime_error("Duplicate Receipt Number!");
+            }
+            cout<<"Enter Loan ID : ";
+            cin>>r.loanid;
+            int index=findloan(r.loanid);
+            if(index==-1 ||
+               loans[index].status!="Disbursed"){
+                throw runtime_error("Disbursed Loan Not Found!");
+            }
+            cout<<"Enter Payment Date : ";
+            cin>>r.paymentdate;
+            validatedate(r.paymentdate);
+            cout<<"Enter Payment Amount : ";
+            cin>>r.amount;
+            if(r.amount<=0)
+                throw runtime_error("Payment Must Be Positive!");
+            double balance=getoutstanding(r.loanid);
+            if(balance<=0)
+                throw runtime_error("No Outstanding Balance!");
+            if(r.amount>balance)
+                throw runtime_error("Payment Exceeds Outstanding Balance!");
+                
+            // Allocate payment to earliest unpaid instalments
+            double remaining=r.amount;
+            for(size_t i=0;i<instalments.size();i++){
+                if(instalments[i].loanid==r.loanid){
+                    double pending=
+                    instalments[i].dueamount-instalments[i].paid;
+                    if(pending>0){
+                        double allocation;
+                        if(remaining>=pending)
+                            allocation=pending;
+                        else
+                            allocation=remaining;
+                        instalments[i].paid+=allocation;
+                        remaining-=allocation;
+                    }
+                    if(remaining<=0)
+                        break;
+                }
+            }
+            receipts.push_back(r);
+            cout<<"\nPayment Recorded Successfully!";
+            cout<<"\nRemaining Balance : "<<getoutstanding(r.loanid);
+        }
+        catch(exception &e){
+            cout<<"\nError : "<<e.what();
+        }
+    }
+
+    void displayreceipts(){
+        if(receipts.size()==0){
+            cout<<"\nNo Receipts Available!";
+            return;
+        }
+        for(size_t i=0;i<receipts.size();i++){
+            receipts[i].displayreceipt();
+            cout<<"\n----------------------";
+        }
+    }
+
+    // ======================================
+    // 2.5 REPORTS
+    // ======================================
+    void borrowerloanhistory(){
+        int id;
+        cout<<"\nEnter Borrower ID : ";
+        cin>>id;
+        bool found=false;
+        for(size_t i=0;i<loans.size();i++){
+            if(loans[i].borrowerid==id){
+                loans[i].displayloan();
+                cout<<"\nOutstanding : "
+                    <<getoutstanding(loans[i].loanid);
+                found=true;
+            }
+        }
+        if(!found)
+            cout<<"\nNo Loan History Found!";
+    }
+
+    // Due and overdue instalment report
+    void overdueReport(){
+        string today;
+        cout<<"\nEnter Report Date (DD/MM/YYYY) : ";
+        cin>>today;
+        try{
+            validatedate(today);
+            int todayvalue=datevalue(today);
+            bool found=false;
+            for(size_t i=0;i<instalments.size();i++){
+                double pending=
+                instalments[i].dueamount-instalments[i].paid;
+                if(pending>0 &&
+                   datevalue(instalments[i].duedate)<=todayvalue){
+                    instalments[i].displayinstalment();
+                    if(datevalue(instalments[i].duedate)<todayvalue)
+                        cout<<"\nStatus : Overdue";
+                    else
+                        cout<<"\nStatus : Due Today";
+                    found=true;
+                }
+            }
+            if(!found)
+                cout<<"\nNo Due or Overdue Instalments!";
+        }
+        catch(exception &e){
+            cout<<"\nError : "<<e.what();
+        }
+    }
+
+    // Collection summary
+    void collectionreport(){
+        double total=0;
+        for(size_t i=0;i<receipts.size();i++){
+            total+=receipts[i].amount;
+        }
+        cout<<"\nTotal Receipts : "<<receipts.size();
+        cout<<"\nTotal Collection : "<<fixed<<setprecision(2)<<total;
+        if(receipts.size()==0)
+            cout<<"\nNo Collections Available!";
+    }
+
+    // Outstanding portfolio report
+    void outstandingreport(){
+        double total=0;
+        for(size_t i=0;i<loans.size();i++){
+            if(loans[i].status=="Disbursed"){
+                double balance=getoutstanding(loans[i].loanid);
+                cout<<"\nLoan ID : "<<loans[i].loanid;
+                cout<<"\nOutstanding : "<<balance;
+                total+=balance;
+            }
+        }
+        cout<<"\nTotal Outstanding Portfolio : "<<total;
+    }
+
+
+    // Loan status report
+    void loanstatusreport(){
+        int choice;
+        cout<<"\n1.Submitted";
+        cout<<"\n2.Under Review";
+        cout<<"\n3.Approved";
+        cout<<"\n4.Rejected";
+        cout<<"\n5.Disbursed";
+        cout<<"\nEnter Choice : ";
+        cin>>choice;
+        string searchstatus;
+        if(choice==1)
+            searchstatus="Submitted";
+        else if(choice==2)
+            searchstatus="Under Review";
+        else if(choice==3)
+            searchstatus="Approved";
+        else if(choice==4)
+            searchstatus="Rejected";
+        else if(choice==5)
+            searchstatus="Disbursed";
+        else{
+            cout<<"\nInvalid Choice!";
+            return;
+        }
+        bool found=false;
+        for(size_t i=0;i<loans.size();i++){
+            if(loans[i].status==searchstatus){
+                loans[i].displayloan();
+                found=true;
+            }
+        }
+        if(!found)
+            cout<<"\nNo Matching Loans Found!";
+    }
+
+    // Filter loans by application date
+    void filterloansbydate(){
+        string date;
+        cout<<"\nEnter Application Date : ";
+        cin>>date;
+        try{
+            validatedate(date);
+            bool found=false;
+            for(size_t i=0;i<loans.size();i++){
+                if(loans[i].applicationdate==date){
+                    loans[i].displayloan();
+                    found=true;
+                }
+            }
+            if(!found)
+                cout<<"\nNo Matching Loans Found!";
+        }
+        catch(exception &e){
+            cout<<"\nError : "<<e.what();
+        }
+    }
+
+    // Sort loans by amount
+    void sortloans(){
+        if(loans.size()==0){
+            cout<<"\nNo Loans Available!";
+            return;
+        }
+        sort(loans.begin(),loans.end(),
+            [](loan a,loan b){
+                return a.amount<b.amount;
+            }
+        );
+        cout<<"\nLoans Sorted By Amount!";
+        for(size_t i=0;i<loans.size();i++){
+            loans[i].displayloan();
+            cout<<"\n----------------------";
+        }
+    }
+
+    void displayallloans(){
+        if(loans.size()==0){
+            cout<<"\nNo Loans Available!";
+            return;
+        }
+        for(size_t i=0;i<loans.size();i++){
+            loans[i].displayloan();
+            cout<<"\n----------------------";
+        }
+    }
+
+    // ======================================
+    // 3. CANCELLATION
+    // ======================================
+    void cancellloan(){
+        int id;
+        cout<<"\nEnter Loan ID : ";
+        cin>>id;
+        int index=findloan(id);
+        if(index==-1){
+            cout<<"\nLoan Not Found!";
+            return;
+        }
+        try{
+            changeloanstatus(index,"Cancelled");
+            cout<<"\nLoan Cancelled Successfully!";
+        }
+        catch(exception &e){
+            cout<<"\nError : "<<e.what();
+        }
+    }
+
+
     
 };
